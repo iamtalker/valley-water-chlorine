@@ -28,7 +28,34 @@ class Rules(unittest.TestCase):
         self.assertAlmostEqual(build.stratified_or(rows), 2 * 9 / (8 * 1))
 
 
+    def test_again_counts(self):
+        h = {'a': {2015: True, 2016: True, 2017: True, 2018: True}, 'b': {2015: False, 2017: True}}
+        a = build.again(h)
+        self.assertEqual((a['지난해 부족'], a['지난해 충분'], a['3번'], a['0번']), ([3, 3], [0, 0], [1, 1], [0, 0]))
+
+    def test_even_needs_ten_and_above_limit(self):
+        row = lambda cl: {'region': 'a', 'year': '1', 'cl': cl}
+        self.assertEqual(build.even([row(.15)] * 10 + [row(0)])[0], {'a': {'1': [.15, .15, 10, 10]}})
+        self.assertEqual(build.even([row(.15)] * 9)[0], {})
+        self.assertEqual(build.even([row(.06)] * 10)[0], {})
+
+    def test_swings(self):
+        self.assertEqual(build.swings({'a': {'2015': [10, 0], '2016': [10, 9], '2018': [10, 0]}, 'b': {'2015': [9, 0], '2016': [9, 9]}}), [1, 1])
+
+
 class Numbers(unittest.TestCase):
+    def test_again_text(self):
+        for part, col in (('again_old', 1), ('again_new', 2)):
+            for k in ('0번', '1번', '2번', '3번'):
+                n, c = D[part][k]
+                self.assertIn(f'{100 * c / n:.0f}% ({c}/{n:,})', README)
+        n, c = D['again_new']['3번']; m, e = D['again_new']['0번']
+        self.assertEqual((round(100 * c / n), round(100 * e / m), D['swings']), (80, 14, [317, 63]))
+        b = D['region']['경북 봉화군']
+        text = ', '.join(f'{y}년 {b[y][0]}곳 중 {b[y][1]}곳' for y in ('2023', '2024', '2025'))
+        for s in (text, '317번 중 63번', f"{D['even_of'][0]}번 있습니다"):
+            self.assertIn(s, PAGE); self.assertIn(s, README)
+
     def test_totals_agree(self):
         n = sum(x['n'] for x in D['dose'].values())
         self.assertEqual(n, 13460)
